@@ -1,0 +1,36 @@
+# Virtual environments
+.venv/
+venv/
+env/
+.venv-1/
+
+# Datasets and test images
+dataset/
+images_to_test/
+uploads/
+
+# Training runs / artifacts
+runs/
+
+# Environment variables
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Model weights
+*.pt
+*.onnx
+*.pth
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
