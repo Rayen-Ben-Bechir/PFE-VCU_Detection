@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html>
+<body>
+  <video id="v" autoplay playsinline muted style="width:640px;background:#000"></video>
+  <script>
+    navigator.mediaDevices.getUserMedia({ video: true, audio: false })
+      .then(stream => {
+        const v = document.getElementById('v');
+        v.srcObject = stream;
+        console.log(stream.getVideoTracks()[0].label);
+      });
+  </script>
+</body>
+</html>
