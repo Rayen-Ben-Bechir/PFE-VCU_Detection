@@ -1,0 +1,19 @@
+This is one NestJS backend repository, not multiple repositories. The real application surface is concentrated in authentication and file upload; the other feature folders are mostly empty scaffolding. The app boots from main.ts and wires configuration, JWT, MongoDB, auth, and upload in app.module.ts.
+
+Main functionality:
+
+Authentication: signup, login, refresh tokens, change password, forgot password, reset password, fetch one user, fetch all users, update user, and delete user in auth.controller.ts and auth.service.ts.
+
+Security: JWT-based auth guard in authentication.guard.ts, with protected routes for user lookup and password change.
+
+Data model: MongoDB schemas for users, refresh tokens, reset tokens, and OTP tokens in user.schema.ts, refresh-token.schema.ts, reset-token.schema.ts, and otptoken.schema.ts.
+
+File upload: a single upload endpoint that stores images under the uploads folder and serves them statically at /uploads in upload.controller.ts and main.ts.
+
+Email reset flow: password reset emails are sent through Nodemailer in mail.service.ts.
+
+Config: MongoDB connection and JWT secret are hardcoded in config.ts.
+
+
+
+How to start : PS C:\Users\rayen\Downloads\nestjs-auth-apis-main> npm run start 
