@@ -1,0 +1,12 @@
+.venv-1/
+.venv/
+venv/
+env/
+runs/
+uploads/
+dataset/
+.env
+__pycache__/
+*.py[cod]
+*.pt
+*.onnx
