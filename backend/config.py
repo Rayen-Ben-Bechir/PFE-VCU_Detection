@@ -50,8 +50,13 @@ TOP_MARGIN = 0.15          # avoid sky/trees
 MAX_VALID_DETECTIONS = 3   # max valid detections to keep a frame
 
 # MongoDB
-MONGO_URI = "mongodb://localhost:27017"
-MONGO_DB_NAME = "road_damage"
+MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017")
+MONGO_DB_NAME = os.getenv("MONGO_DB_NAME", "road_damage")
+
+# HTTP/security.  Production deployments must set explicit origins; local
+# frontend defaults are intentionally limited rather than allowing every site.
+_cors_origins = os.getenv("CORS_ORIGINS", "http://localhost:3000,http://localhost:5173")
+CORS_ORIGINS = tuple(origin.strip() for origin in _cors_origins.split(",") if origin.strip())
 
 # JWT auth shared with the auth backend
 AUTH_JWT_SECRET = (
@@ -73,14 +78,17 @@ AUTH_ADMIN_ROLES = tuple(
 # Gemini / diagnosis
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.6-flash")
+# A stable, lower-cost multimodal model used only when the primary returns a
+# transient 5xx capacity error. Set to an empty value to disable fallback.
+GEMINI_FALLBACK_MODEL = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite").strip()
 DIAGNOSIS_PROMPT_VERSION = os.getenv("DIAGNOSIS_PROMPT_VERSION", "v1")
 DIAGNOSIS_CACHE_TTL_HOURS = int(os.getenv("DIAGNOSIS_CACHE_TTL_HOURS", "168"))
 DIAGNOSIS_DEFAULT_CURRENCY = os.getenv("DIAGNOSIS_DEFAULT_CURRENCY", "TND")
 DIAGNOSIS_DEFAULT_REGION_HINT = os.getenv("DIAGNOSIS_DEFAULT_REGION_HINT", "Tunisia").strip() or "Tunisia"
 
 # Server
-HOST = "0.0.0.0"
-PORT = 8000
+HOST = os.getenv("HOST", "0.0.0.0")
+PORT = int(os.getenv("PORT", "8000"))
 
 # Class names
 CLASS_NAMES = {0: "pothole", 1: "crack", 2: "manhole"}

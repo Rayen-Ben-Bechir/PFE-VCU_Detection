@@ -14,6 +14,7 @@ from typing import Optional
 import cv2
 from google import genai
 from google.genai import types
+from google.genai import errors as genai_errors
 from pydantic import ValidationError
 
 from backend.config import (
@@ -22,9 +23,10 @@ from backend.config import (
     DIAGNOSIS_DEFAULT_REGION_HINT,
     DIAGNOSIS_PROMPT_VERSION,
     GEMINI_API_KEY,
+    GEMINI_FALLBACK_MODEL,
     GEMINI_MODEL,
 )
-from backend.database import diagnoses_collection
+from backend.shared.infrastructure.database import diagnoses_collection
 from backend.models import DiagnosisAnalysis
 
 _client: Optional[genai.Client] = None
@@ -156,7 +158,7 @@ async def diagnose_frame(
         if (
             existing.get("image_hash") == image_hash
             and existing.get("prompt_version") == DIAGNOSIS_PROMPT_VERSION
-            and existing.get("model_name") == GEMINI_MODEL
+            and existing.get("model_name") in {GEMINI_MODEL, GEMINI_FALLBACK_MODEL}
             and expires_at
             and expires_at > now
         ):
@@ -193,17 +195,7 @@ def _run_diagnosis(
 
     client = get_gemini_client()
     started = perf_counter()
-    response = client.models.generate_content(
-        model=GEMINI_MODEL,
-        contents=[
-            prompt,
-            types.Part.from_bytes(data=image_bytes, mime_type="image/jpeg"),
-        ],
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            response_schema=DiagnosisAnalysis,
-        ),
-    )
+    response, model_name = _generate_with_fallback(client, prompt, image_bytes)
     latency_ms = int((perf_counter() - started) * 1000)
 
     try:
@@ -234,7 +226,7 @@ def _run_diagnosis(
         "user_role": frame_doc.get("user_role"),
         "image_path": image_path,
         "image_hash": image_hash,
-        "model_name": GEMINI_MODEL,
+        "model_name": model_name,
         "model_version": getattr(response, "model_version", None),
         "prompt_version": DIAGNOSIS_PROMPT_VERSION,
         "region_hint": region_hint,
@@ -266,3 +258,35 @@ def _run_diagnosis(
 
     stored = diagnoses_collection().find_one({"frame_id": frame_id})
     return stored or record
+
+
+def _generate_with_fallback(
+    client: genai.Client,
+    prompt: str,
+    image_bytes: bytes,
+) -> tuple[object, str]:
+    """Generate a diagnosis, using the configured fallback only for 5xx errors."""
+    models = [GEMINI_MODEL]
+    if GEMINI_FALLBACK_MODEL and GEMINI_FALLBACK_MODEL != GEMINI_MODEL:
+        models.append(GEMINI_FALLBACK_MODEL)
+
+    last_error: genai_errors.ServerError | None = None
+    for model_name in models:
+        try:
+            response = client.models.generate_content(
+                model=model_name,
+                contents=[
+                    prompt,
+                    types.Part.from_bytes(data=image_bytes, mime_type="image/jpeg"),
+                ],
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=DiagnosisAnalysis,
+                ),
+            )
+            return response, model_name
+        except genai_errors.ServerError as exc:
+            last_error = exc
+
+    assert last_error is not None
+    raise last_error

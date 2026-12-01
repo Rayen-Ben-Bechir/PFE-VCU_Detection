@@ -52,9 +52,10 @@ The live camera WebSocket is:
 
 - `ws://localhost:8000/api/camera/ws`
 
-Browser WebSocket clients cannot reliably set custom headers, so send the token as a query param:
+Browser WebSocket clients cannot reliably set custom headers. Do **not** send
+the JWT as a query parameter. Use the WebSocket subprotocol instead:
 
-- `ws://localhost:8000/api/camera/ws?token=<JWT>`
+- `new WebSocket("ws://localhost:8000/api/camera/ws", ["jwt", accessToken])`
 
 If your client can set headers, the backend also accepts:
 
@@ -222,7 +223,7 @@ Recommended UI fields:
 
 The camera page should:
 
-- open a WebSocket to `/api/camera/ws?token=<JWT>`
+- open a WebSocket to `/api/camera/ws` with protocols `['jwt', accessToken]`
 - capture webcam frames
 - optionally attach geolocation data
 - send frames as:

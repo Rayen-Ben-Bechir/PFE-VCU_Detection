@@ -246,6 +246,10 @@ Get full details of a single frame including all detections.
 #### `GET /api/frames/{frame_id}/image`
 Serve the saved frame image as JPEG.
 
+- **Authentication:** `Authorization: Bearer <accessToken>` is required. Do
+  not put an access token in the URL. Browser clients must fetch the image
+  with this header and render a Blob URL; an `<img src="...">` request cannot
+  attach an Authorization header itself.
 - **Response:** Binary JPEG image (`Content-Type: image/jpeg`)
 
 ---
@@ -694,8 +698,12 @@ export async function listFrames(params: {
   return res.json();
 }
 
-export async function getFrameImageUrl(frameId: string) {
-  return `${API_BASE}/api/frames/${frameId}/image`;
+export async function getFrameImageUrl(frameId: string, accessToken: string) {
+  const response = await fetch(`${API_BASE}/api/frames/${frameId}/image`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!response.ok) throw new Error("Unable to load frame image");
+  return URL.createObjectURL(await response.blob());
 }
 
 // ── Predict / Summary ───────────────────────────────────
@@ -813,10 +821,19 @@ export function useCameraWebSocket() {
 
 ```tsx
 // FrameImage.tsx
-function FrameImage({ frameId }: { frameId: string }) {
+function FrameImage({ frameId, accessToken }: { frameId: string; accessToken: string }) {
+  const [url, setUrl] = useState<string>();
+  useEffect(() => {
+    let currentUrl: string | undefined;
+    getFrameImageUrl(frameId, accessToken).then((value) => {
+      currentUrl = value;
+      setUrl(value);
+    });
+    return () => { if (currentUrl) URL.revokeObjectURL(currentUrl); };
+  }, [frameId, accessToken]);
   return (
     <img
-      src={`http://localhost:8000/api/frames/${frameId}/image`}
+      src={url}
       alt={`Frame ${frameId}`}
       style={{ maxWidth: "100%" }}
     />

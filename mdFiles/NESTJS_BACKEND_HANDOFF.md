@@ -115,7 +115,7 @@ The React frontend must pass the same token issued by NestJS.
 
 For live camera sessions, the frontend should connect to:
 
-- `ws://localhost:8000/api/camera/ws?token=<JWT>`
+- `new WebSocket('ws://localhost:8000/api/camera/ws', ['jwt', accessToken])`
 
 The FastAPI backend uses that token to attach the live session to the authenticated user.
 
@@ -153,7 +153,7 @@ The React app should:
 
 - store the access token after login
 - send `Authorization: Bearer <token>` on protected REST requests
-- send `?token=<JWT>` on the live camera WebSocket connection
+- send `['jwt', accessToken]` as WebSocket subprotocols; never put a JWT in a URL
 - redirect to login if no token exists
 - hide admin views unless the token role is admin
 

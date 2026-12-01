@@ -3,9 +3,9 @@ Prediction management routes — start/stop/status for video processing.
 """
 from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException
-from backend.database import videos_collection, frames_collection, validate_object_id
+from backend.shared.infrastructure.database import frames_collection, validate_object_id, videos_collection
 from backend.models import VideoOut
-from backend.services.auth import AuthenticatedUser, is_doc_owned_by_user, get_current_user
+from backend.modules.identity.infrastructure.jwt import AuthenticatedUser, get_current_user, is_doc_owned_by_user
 
 router = APIRouter(prefix="/api/predict", tags=["Predict"])
 

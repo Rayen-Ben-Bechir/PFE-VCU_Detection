@@ -4,10 +4,10 @@ Frame diagnosis routes powered by Gemini.
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from backend.config import DIAGNOSIS_DEFAULT_CURRENCY
-from backend.database import frames_collection, diagnoses_collection, validate_object_id
+from backend.shared.infrastructure.database import diagnoses_collection, frames_collection, validate_object_id
 from backend.models import DiagnosisOut
 from backend.services.diagnosis import diagnose_frame
-from backend.services.auth import AuthenticatedUser, get_current_user, is_doc_owned_by_user
+from backend.modules.identity.infrastructure.jwt import AuthenticatedUser, get_current_user, is_doc_owned_by_user
 
 router = APIRouter(prefix="/api/frames/{frame_id}/diagnosis", tags=["Diagnosis"])
 
