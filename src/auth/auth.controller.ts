@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Post, Put, Req, UseGuards, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, ForbiddenException, Get, Param, Post, Put, Req, UseGuards, UseInterceptors } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { SignupDto } from './dtos/signup.dto';
 import { LoginDto } from './dtos/login.dto';
@@ -50,15 +50,20 @@ export class AuthController {
    }
 
  @Put(':userId')
+ @UseGuards(AuthenticationGuard)
  async updateUser(
     @Param('userId') userId: string,
     @Body() updateData: UpdateProfileDto,
+    @Req() req,
  ) {
+    this.ensureOwnerOrAdmin(userId, req);
     return this.authService.updateUser(userId, updateData);
  }
 
  @Delete(':userId')
- async deleteUser(@Param('userId') userId: string) {
+ @UseGuards(AuthenticationGuard)
+ async deleteUser(@Param('userId') userId: string, @Req() req) {
+    this.ensureOwnerOrAdmin(userId, req);
     return this.authService.DeleteUser(userId);
  }
 
@@ -69,19 +74,29 @@ export class AuthController {
 
  @UseGuards(AuthenticationGuard)
  @Get('connect/:id')
- async userconnect(@Param('id') id: String) {
+ async userconnect(@Param('id') id: String, @Req() req) {
+   this.ensureOwnerOrAdmin(String(id), req);
    return await this.authService.getuser(id);
  }
 
  @UseGuards(AuthenticationGuard)
  @Get('connect2')
- async users() {
+ async users(@Req() req): Promise<Record<string, unknown>[]> {
+   if (req.userRole !== 'Admin') {
+     throw new ForbiddenException('Administrator access is required');
+   }
    return await this.authService.getalluser();
  }
 
  @Post('forgot-password')
  async forgotPassword(@Body() forgotPasswordDto: ForgotPasswordDto) {
    return this.authService.forgotPassword(forgotPasswordDto.email);
+ }
+
+ private ensureOwnerOrAdmin(userId: string, req: any) {
+   if (String(req.userId) !== userId && req.userRole !== 'Admin') {
+     throw new ForbiddenException('You can only manage your own profile');
+   }
  }
 
  /*@Post('verify-otp')

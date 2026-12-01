@@ -2,7 +2,6 @@ import { Module } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { MongooseModule } from '@nestjs/mongoose';
-import { User, UserSchema } from './schemas/user.schema';
 import {
   RefreshToken,
   RefreshTokenSchema,
@@ -10,15 +9,13 @@ import {
 import { ResetToken, ResetTokenSchema } from './schemas/reset-token.schema';
 import { OTPToken, OTPTokenSchema } from './otptoken.schema';
 import { EmailModule } from '../services/email/email.module';
+import { UsersModule } from '../users/users.module';
 
 @Module({
   imports: [
     EmailModule,
+    UsersModule,
     MongooseModule.forFeature([
-      {
-        name: User.name,
-        schema: UserSchema,
-      },
       {
         name: RefreshToken.name,
         schema: RefreshTokenSchema,

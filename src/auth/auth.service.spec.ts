@@ -3,11 +3,11 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { JwtService } from '@nestjs/jwt';
 import { getModelToken } from '@nestjs/mongoose';
 import { AuthService } from './auth.service';
-import { User } from './schemas/user.schema';
 import { RefreshToken } from './schemas/refresh-token.schema';
 import { ResetToken } from './schemas/reset-token.schema';
 import { OTPToken } from './otptoken.schema';
 import { EmailService } from '../services/email/email.service';
+import { UsersService } from '../users/users.service';
 
 jest.mock('bcrypt', () => ({
   hash: jest.fn(),
@@ -50,9 +50,19 @@ describe('AuthService', () => {
 
   const emailService = {
     sendEmail: jest.fn(),
+    sendPasswordResetEmail: jest.fn(),
   };
 
   const otpTokenModel = {};
+
+  const usersService = {
+    findByEmail: jest.fn(),
+    findById: jest.fn(),
+    create: jest.fn(),
+    findAll: jest.fn(),
+    delete: jest.fn(),
+    toPublicProfile: jest.fn((user) => user),
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -60,7 +70,7 @@ describe('AuthService', () => {
         AuthService,
         { provide: JwtService, useValue: jwtService },
         { provide: EmailService, useValue: emailService },
-        { provide: getModelToken(User.name), useValue: userModel },
+        { provide: UsersService, useValue: usersService },
         { provide: getModelToken(RefreshToken.name), useValue: refreshTokenModel },
         { provide: getModelToken(ResetToken.name), useValue: resetTokenModel },
         { provide: getModelToken(OTPToken.name), useValue: otpTokenModel },
@@ -72,13 +82,13 @@ describe('AuthService', () => {
   });
 
   it('rejects signup when email already exists', async () => {
-    userModel.findOne.mockResolvedValue({ email: 'user@example.com' });
+    usersService.findByEmail.mockResolvedValue({ email: 'user@example.com' });
 
     await expect(service.signup({ email: 'user@example.com' } as any)).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it('logs in and returns tokens for valid credentials', async () => {
-    userModel.findOne.mockResolvedValue({ _id: 'user-1', name: 'User', password: 'hashed-password' });
+    usersService.findByEmail.mockResolvedValue({ _id: 'user-1', name: 'User', password: 'hashed-password' });
     bcrypt.compare.mockResolvedValue(true);
     refreshTokenModel.updateOne.mockResolvedValue(undefined);
 
@@ -93,21 +103,17 @@ describe('AuthService', () => {
   });
 
   it('throws when changing password for missing user', async () => {
-    userModel.findById.mockResolvedValue(null);
+    usersService.findById.mockResolvedValue(null);
 
     await expect(service.changePassword('missing', 'old', 'new')).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('sends a reset email when the user exists', async () => {
-    userModel.findOne.mockResolvedValue({ _id: 'user-1', email: 'user@example.com' });
+    usersService.findByEmail.mockResolvedValue({ _id: 'user-1', email: 'user@example.com' });
     resetTokenModel.create.mockResolvedValue(undefined);
 
     await expect(service.forgotPassword('user@example.com')).resolves.toEqual({ message: 'If this user exists, they will receive an email' });
-    expect(emailService.sendEmail).toHaveBeenCalledWith({
-      recipients: ['user@example.com'],
-      subject: 'Password Reset Request',
-      html: '<p>You requested a password reset. Click the link below to reset your password:</p><p><a href="http://localhost:5173/reset-password?token=reset-token-1">Reset Password</a></p>',
-    });
+    expect(emailService.sendPasswordResetEmail).toHaveBeenCalledWith('user@example.com', 'reset-token-1');
   });
 
   it('throws on reset password when token is invalid', async () => {
@@ -123,14 +129,14 @@ describe('AuthService', () => {
   });
 
   it('returns all users from the model', async () => {
-    userModel.find.mockResolvedValue([{ _id: 'user-1' }]);
+    usersService.findAll.mockResolvedValue([{ _id: 'user-1' }]);
 
     await expect(service.getalluser()).resolves.toEqual([{ _id: 'user-1' }]);
   });
 
   it('deletes a user by id', async () => {
-    userModel.findByIdAndDelete.mockResolvedValue({ _id: 'user-1' });
+    usersService.delete.mockResolvedValue(undefined);
 
-    await expect(service.DeleteUser('user-1')).resolves.toEqual({ _id: 'user-1' });
+    await expect(service.DeleteUser('user-1')).resolves.toEqual({ message: 'User deleted' });
   });
 });

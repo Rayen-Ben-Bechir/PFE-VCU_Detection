@@ -7,8 +7,7 @@ import {
  } from '@nestjs/common';
  import { SignupDto } from './dtos/signup.dto';
  import { InjectModel } from '@nestjs/mongoose';
- import { User } from './schemas/user.schema';
- import mongoose, { Model } from 'mongoose';
+ import { Model } from 'mongoose';
  import * as bcrypt from 'bcrypt';
  import { LoginDto } from './dtos/login.dto';
  import { JwtService } from '@nestjs/jwt';
@@ -19,12 +18,12 @@ import {
 import { EmailService } from '../services/email/email.service';
  import { OTPToken } from './otptoken.schema';
  import { UpdateProfileDto } from './dtos/updateprofile.dto';
+ import { UsersService } from '../users/users.service';
  
  
  @Injectable()
 export class AuthService {
  constructor(
-   @InjectModel(User.name) private UserModel: Model<User>,
    @InjectModel(RefreshToken.name)
    private RefreshTokenModel: Model<RefreshToken>,
    @InjectModel(ResetToken.name)
@@ -33,20 +32,22 @@ export class AuthService {
   private emailService: EmailService,
    @InjectModel(OTPToken.name)
    private otpToken: Model<OTPToken>,
+   private readonly usersService: UsersService,
 
 
  ) {}
  
  
-  async getalluser() {
-    return this.UserModel.find()
+  async getalluser(): Promise<Record<string, unknown>[]> {
+    return this.usersService.findAll()
  
   }
  
  
  
   async  getuser(id:String) {
-    return this.UserModel.findById(id)
+    const user = await this.usersService.findById(String(id));
+    return user ? this.usersService.toPublicProfile(user) : null;
  
   }
  
@@ -54,9 +55,7 @@ export class AuthService {
     const { email, password, name, phoneNumber,region,role, image} = signupData;
  
     //Check if email is in use
-    const emailInUse = await this.UserModel.findOne({
-      email,
-    });
+    const emailInUse = await this.usersService.findByEmail(email);
     if (emailInUse) {
       throw new BadRequestException('Email already in use');
     }
@@ -64,13 +63,14 @@ export class AuthService {
     const hashedPassword = await bcrypt.hash(password, 10);
  
     // Create user document and save in mongodb
-    await this.UserModel.create({
+    await this.usersService.create({
       name,
       email,
       password: hashedPassword,
       phoneNumber,
       region,
-      role,
+      // Public registration never grants administrative access.
+      role: 'Controleur',
       image
     });
   }
@@ -78,7 +78,7 @@ export class AuthService {
   async login(credentials: LoginDto) {
     const { email, password } = credentials;
     //Find if user exists by email
-    const user = await this.UserModel.findOne({ email });
+    const user = await this.usersService.findByEmail(email);
     if (!user) {
       throw new UnauthorizedException('Wrong credentials');
     }
@@ -100,7 +100,7 @@ export class AuthService {
  
   async changePassword(userId, oldPassword: string, newPassword: string) {
     //Find the user
-    const user = await this.UserModel.findById(userId);
+    const user = await this.usersService.findById(userId);
     if (!user) {
       throw new NotFoundException('User not found...');
     }
@@ -119,7 +119,7 @@ export class AuthService {
  
   async forgotPassword(email: string) {
     //Check that user exists
-    const user = await this.UserModel.findOne({ email });
+    const user = await this.usersService.findByEmail(email);
 
     if (user) {
       //If user exists, generate password reset link
@@ -133,11 +133,7 @@ export class AuthService {
         expiryDate,
       });
       //Send the link to the user by email
-      await this.emailService.sendEmail({
-        recipients: [email],
-        subject: 'Password Reset Request',
-        html: `<p>You requested a password reset. Click the link below to reset your password:</p><p><a href="http://localhost:5173/reset-password?token=${resetToken}">Reset Password</a></p>`,
-      });
+      await this.emailService.sendPasswordResetEmail(email, resetToken);
     }
 
     return { message: 'If this user exists, they will receive an email' };
@@ -171,7 +167,7 @@ export class AuthService {
       }
   
       //Change user password (MAKE SURE TO HASH!!)
-      const user = await this.UserModel.findById(token.userId);
+      const user = await this.usersService.findById(String(token.userId));
       if (!user) {
         throw new InternalServerErrorException();
       }
@@ -190,7 +186,7 @@ export class AuthService {
       throw new UnauthorizedException('Refresh Token is invalid');
     }
 
-    const user = await this.UserModel.findById(token.userId);
+    const user = await this.usersService.findById(String(token.userId));
     if (!user) {
       throw new UnauthorizedException('User not found');
     }
@@ -239,14 +235,14 @@ export class AuthService {
     const { email, password, name, phoneNumber, region, role, image } = updateData;
   
     // Find the user by ID
-    const user = await this.UserModel.findById(id);
+    const user = await this.usersService.findById(id);
     if (!user) {
       throw new BadRequestException('User not found');
     }
   
     // Check if the email is being updated and already in use by another user
     if (email && email !== user.email) {
-      const emailInUse = await this.UserModel.findOne({ email });
+      const emailInUse = await this.usersService.findByEmail(email);
       if (emailInUse) {
         throw new BadRequestException('Email already in use');
       }
@@ -262,16 +258,17 @@ export class AuthService {
     if (name) user.name = name;
     if (phoneNumber) user.phoneNumber = phoneNumber;
     if (region) user.region = region;
-    if (role) user.role = role;
+    // Roles must not be changed through a profile update.
     if (image) user.image = image;
   
     // Save updated user document to MongoDB
     await user.save();
     
-    return user;
+    return this.usersService.toPublicProfile(user);
   }
 
   async DeleteUser(id:string) {
-    return this.UserModel.findByIdAndDelete(id)
+    await this.usersService.delete(id);
+    return { message: 'User deleted' };
   }
  }

@@ -29,7 +29,7 @@ export class AuthenticationGuard implements CanActivate {
       request.userRole = payload.role ?? payload.userRole;
       request.user = payload;
     } catch (e) {
-      Logger.error(e.message);
+      Logger.warn('Rejected invalid authentication token');
       throw new UnauthorizedException('Invalid Token');
     }
     return true;
@@ -40,6 +40,7 @@ export class AuthenticationGuard implements CanActivate {
   }
 
   private extractTokenFromHeader(request: Request): string | undefined {
-    return request.headers.authorization?.split(' ')[1];
+    const [scheme, token] = request.headers.authorization?.split(' ') ?? [];
+    return scheme === 'Bearer' && token ? token : undefined;
   }
 }

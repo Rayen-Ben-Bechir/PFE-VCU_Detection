@@ -6,6 +6,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import config from './config/config';
 import { UploadModule } from './services/upload/upload.module';
 import { EmailModule } from './services/email/email.module';
+import { validateEnvironment } from './config/validate-environment';
+import { UsersModule } from './users/users.module';
 
 @Module({
   imports: [
@@ -13,6 +15,7 @@ import { EmailModule } from './services/email/email.module';
       isGlobal: true,
       cache: true,
       load: [config],
+      validate: validateEnvironment,
     }),
     JwtModule.registerAsync({
       imports: [ConfigModule],
@@ -34,6 +37,7 @@ import { EmailModule } from './services/email/email.module';
     }),
     EmailModule,
     AuthModule,
+    UsersModule,
     UploadModule,
   ],
 })
