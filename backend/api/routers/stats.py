@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException
 
-from ..models import DashboardStats
-from ..store import store
-from ..services.auth import User, current_user, is_admin
+from ...models import DashboardStats
+from ...store import store
+from ...services.auth import User, current_user, is_admin
 
 router = APIRouter(prefix="/api/stats", tags=["stats"])
 

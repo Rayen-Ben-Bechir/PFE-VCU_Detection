@@ -5,12 +5,12 @@ import shutil
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile
 
-from ..config import FRAMES_DIR, UPLOADS_DIR, settings
-from ..models import ProcessRequest, ProcessSummary, VideoCreateResponse, VideoOut
-from ..store import MemoryStore, store
-from ..services.auth import User, current_user, is_admin
-from ..services.pipeline import run_detection
-from ..services.gpx import interpolate, parse_gpx
+from ...config import FRAMES_DIR, UPLOADS_DIR, settings
+from ...models import ProcessRequest, ProcessSummary, VideoCreateResponse, VideoOut
+from ...store import MemoryStore, store
+from ...services.auth import User, current_user, is_admin
+from ...services.pipeline import run_detection
+from ...services.gpx import interpolate, parse_gpx
 
 
 router = APIRouter(prefix="/api/videos", tags=["videos"])

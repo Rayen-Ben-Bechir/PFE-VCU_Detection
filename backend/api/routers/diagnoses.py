@@ -1,9 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException
 
-from ..models import DiagnosisOut, FrameOut
-from ..store import store
-from ..services.diagnosis import diagnose
-from ..services.auth import User, current_user, is_admin
+from ...models import DiagnosisOut, FrameOut
+from ...store import store
+from ...services.diagnosis import diagnose
+from ...services.auth import User, current_user, is_admin
 
 
 def _authorized_frame(frame_id: str, user: User):

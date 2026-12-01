@@ -4,13 +4,13 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .config import ensure_directories, settings
-from .routes.frames import router as frames_router
-from .routes.health import router as health_router
-from .routes.predict import router as predict_router
-from .routes.stats import router as stats_router
-from .routes.diagnoses import router as diagnoses_router
-from .routes.camera import router as camera_router
-from .routes.videos import router as videos_router
+from .api.routers.frames import router as frames_router
+from .api.routers.health import router as health_router
+from .api.routers.predict import router as predict_router
+from .api.routers.stats import router as stats_router
+from .api.routers.diagnoses import router as diagnoses_router
+from .api.routers.camera import router as camera_router
+from .api.routers.videos import router as videos_router
 
 
 def create_app() -> FastAPI:

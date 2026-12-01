@@ -6,10 +6,10 @@ import cv2
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse, Response
 
-from ..store import store
-from ..services.auth import User, current_user, is_admin
-from ..services.annotation import annotate_detections
-from ..models import FrameListItem, FrameOut
+from ...store import store
+from ...services.auth import User, current_user, is_admin
+from ...services.annotation import annotate_detections
+from ...models import FrameListItem, FrameOut
 
 
 router = APIRouter(prefix="/api/frames", tags=["frames"])

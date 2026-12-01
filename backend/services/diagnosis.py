@@ -15,6 +15,13 @@ _model: YOLO | None = None
 _cache: dict[str, DiagnosisOut] = {}
 
 
+def _is_fresh(created_at: datetime, *, max_age: timedelta) -> bool:
+    """Treat MongoDB's timezone-naive UTC values as UTC when reading them."""
+    if created_at.tzinfo is None:
+        created_at = created_at.replace(tzinfo=timezone.utc)
+    return datetime.now(timezone.utc) - created_at < max_age
+
+
 def _get_model() -> YOLO:
     global _model
     if _model is None:
@@ -39,7 +46,7 @@ def diagnose(frame: FrameOut, force: bool = False) -> DiagnosisOut:
     image_hash = hashlib.sha256(image_path.read_bytes()).hexdigest()
     cache_key = f"{frame.frame_id}:{image_hash}:{settings.classify_model}"
     cached = _cache.get(cache_key)
-    if cached and not force and datetime.now(timezone.utc) - cached.created_at < timedelta(hours=168):
+    if cached and not force and _is_fresh(cached.created_at, max_age=timedelta(hours=168)):
         return cached.model_copy(update={"cached": True})
     persisted = store.get_diagnosis(frame.frame_id)
     if persisted and not force and persisted.model_name == str(settings.classify_model):

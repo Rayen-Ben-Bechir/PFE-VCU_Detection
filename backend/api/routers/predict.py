@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException
 
-from ..models import PredictionStatusOut, ProcessSummary
-from ..store import store
+from ...models import PredictionStatusOut, ProcessSummary
+from ...store import store
 
 router = APIRouter(prefix="/api/predict", tags=["prediction"])
 

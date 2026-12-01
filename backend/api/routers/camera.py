@@ -9,12 +9,33 @@ import numpy as np
 from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.encoders import jsonable_encoder
 
-from ..config import DEFAULT_CLASS_NAMES, FRAMES_DIR, settings
-from ..services.gps import get_server_location
-from ..store import store
-from ..services.auth import User, current_user, is_admin, user_from_token
+from ...config import DEFAULT_CLASS_NAMES, FRAMES_DIR, settings
+from ...services.gps import get_server_location
+from ...store import store
+from ...services.auth import User, current_user, is_admin, user_from_token
 
 _model = None
+
+
+def _websocket_credentials(websocket: WebSocket) -> tuple[str | None, str | None]:
+    """Return a bearer token and the subprotocol to negotiate, if any.
+
+    Browsers cannot attach an Authorization header to a WebSocket handshake, so
+    they send ``["jwt", access_token]`` as WebSocket subprotocols. Other
+    clients can use the normal Authorization header.
+    """
+    authorization = websocket.headers.get("authorization")
+    if authorization:
+        scheme, _, token = authorization.partition(" ")
+        if scheme.lower() == "bearer" and token.strip():
+            return token.strip(), None
+
+    subprotocols = websocket.scope.get("subprotocols", [])
+    for index, protocol in enumerate(subprotocols[:-1]):
+        if protocol == "jwt" and subprotocols[index + 1].strip():
+            return subprotocols[index + 1].strip(), "jwt"
+    return None, None
+
 
 router = APIRouter(prefix="/api/camera", tags=["camera"])
 @router.get("/status")
@@ -61,7 +82,7 @@ def stop_session(session_id: str, user: User = Depends(current_user)) -> dict:
 
 @router.websocket("/ws")
 async def camera_ws(websocket: WebSocket) -> None:
-    token = websocket.query_params.get("token")
+    token, accepted_subprotocol = _websocket_credentials(websocket)
     if settings.auth_required and not token:
         await websocket.close(code=1008, reason="Authentication required")
         return
@@ -70,7 +91,7 @@ async def camera_ws(websocket: WebSocket) -> None:
     except Exception:
         await websocket.close(code=1008, reason="Invalid token")
         return
-    await websocket.accept()
+    await websocket.accept(subprotocol=accepted_subprotocol)
     session = store.create_session(user.user_id if user else None)
     session_id = session["session_id"]
     await websocket.send_json({"type": "session_started", "session_id": session_id})

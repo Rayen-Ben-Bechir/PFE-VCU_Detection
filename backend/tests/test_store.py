@@ -1,8 +1,9 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from backend.models import DiagnosisOut
-from backend.routes import diagnoses
+from backend.api.routers import diagnoses
 from backend.services.auth import User
+from backend.services.diagnosis import _is_fresh
 from backend.store import MemoryStore
 
 
@@ -31,3 +32,8 @@ def test_live_camera_frame_is_available_to_diagnosis(monkeypatch):
 
     assert frame.session_id == session["session_id"]
     assert frame.detections[0].class_name == "Att-STOP"
+
+
+def test_diagnosis_cache_accepts_mongodb_naive_utc_timestamps():
+    assert _is_fresh(datetime.now(), max_age=timedelta(hours=168))
+    assert not _is_fresh(datetime.now() - timedelta(days=8), max_age=timedelta(hours=168))

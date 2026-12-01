@@ -1,8 +1,10 @@
 from datetime import datetime, timezone
+from types import SimpleNamespace
 
 from fastapi.encoders import jsonable_encoder
 import numpy as np
 
+from backend.api.routers.camera import _websocket_credentials
 from backend.models import FrameOut
 from backend.services.annotation import annotate_detections
 
@@ -54,3 +56,15 @@ def test_live_frame_detail_accepts_persisted_gps_metadata() -> None:
     assert frame.gps is not None
     assert frame.gps["alt"] is None
     assert frame.gps["timestamp"] == "2026-11-27T13:33:23.327Z"
+
+
+def test_websocket_credentials_accept_browser_jwt_subprotocol() -> None:
+    websocket = SimpleNamespace(headers={}, scope={"subprotocols": ["jwt", "access-token"]})
+
+    assert _websocket_credentials(websocket) == ("access-token", "jwt")
+
+
+def test_websocket_credentials_accept_authorization_header() -> None:
+    websocket = SimpleNamespace(headers={"authorization": "Bearer access-token"}, scope={"subprotocols": []})
+
+    assert _websocket_credentials(websocket) == ("access-token", None)
