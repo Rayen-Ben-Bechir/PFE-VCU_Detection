@@ -52,6 +52,7 @@ class MemoryStore:
         self._diagnoses: dict[str, DiagnosisOut] = {}
         self._sessions: dict[str, dict] = {}
         self._camera_frames: dict[str, dict] = {}
+        self._repairs: dict[str, dict] = {}
 
     def create_video(self, filename: str, filepath: str, user_id: str | None = None) -> VideoOut:
         video_id = uuid4().hex
@@ -234,6 +235,14 @@ class MemoryStore:
             raise KeyError(frame_id)
         return self._camera_frames[frame_id].copy()
 
+    def get_repair(self, frame_id: str) -> dict | None:
+        repair = self._repairs.get(frame_id)
+        return repair.copy() if repair else None
+
+    def save_repair(self, frame_id: str, repair: dict) -> dict:
+        self._repairs[frame_id] = repair.copy()
+        return repair.copy()
+
 
 class MongoStore(MemoryStore):
     def __init__(self, client) -> None:
@@ -244,6 +253,7 @@ class MongoStore(MemoryStore):
         self.diagnoses = self.db.diagnoses
         self.sessions = self.db.live_sessions
         self.camera_frames = self.db.camera_frames
+        self.repairs = self.db.detection_repairs
         self.summaries = self.db.processing_summaries
         self.videos.create_index("user_id")
         self.videos.create_index("created_at")
@@ -251,6 +261,11 @@ class MongoStore(MemoryStore):
         self.diagnoses.create_index("frame_id", unique=True)
         self.sessions.create_index("user_id")
         self.camera_frames.create_index([("session_id", 1), ("frame_number", 1)])
+        # GeoJSON coordinates are longitude then latitude.  This index powers
+        # the viewport query used by the maintenance map.
+        self.frames.create_index([("geo_location", "2dsphere")])
+        self.camera_frames.create_index([("geo_location", "2dsphere")])
+        self.repairs.create_index("frame_id", unique=True)
 
     def create_video(self, filename: str, filepath: str, user_id: str | None = None) -> VideoOut:
         video = super().create_video(filename, filepath, user_id)
@@ -285,7 +300,11 @@ class MongoStore(MemoryStore):
 
     def create_frame(self, **kwargs) -> FrameOut:
         frame = super().create_frame(**kwargs)
-        self.frames.insert_one({**frame.model_dump(), "_id": frame.frame_id})
+        document = {**frame.model_dump(), "_id": frame.frame_id}
+        geo_location = _geo_location(frame.gps)
+        if geo_location:
+            document["geo_location"] = geo_location
+        self.frames.insert_one(document)
         return frame
 
     def list_frames(self, video_id: str | None = None) -> list[FrameListItem]:
@@ -374,7 +393,11 @@ class MongoStore(MemoryStore):
 
     def save_camera_frame(self, session_id: str, image_path: str, frame_number: int, detections: list[dict], gps: dict[str, float] | None = None) -> dict:
         frame = super().save_camera_frame(session_id, image_path, frame_number, detections, gps)
-        self.camera_frames.replace_one({"frame_id": frame["frame_id"]}, frame, upsert=True)
+        document = frame.copy()
+        geo_location = _geo_location(gps)
+        if geo_location:
+            document["geo_location"] = geo_location
+        self.camera_frames.replace_one({"frame_id": frame["frame_id"]}, document, upsert=True)
         return frame
 
     def list_camera_frames(self, session_id: str) -> list[dict]:
@@ -385,6 +408,29 @@ class MongoStore(MemoryStore):
         if not doc:
             raise KeyError(frame_id)
         return {key: value for key, value in doc.items() if key != "_id"}
+
+    def get_repair(self, frame_id: str) -> dict | None:
+        doc = self.repairs.find_one({"frame_id": frame_id}, {"_id": 0})
+        return doc or None
+
+    def save_repair(self, frame_id: str, repair: dict) -> dict:
+        self.repairs.replace_one({"frame_id": frame_id}, repair, upsert=True)
+        return repair.copy()
+
+
+def _geo_location(gps: dict | None) -> dict | None:
+    """Normalize accepted GPS payloads to a MongoDB GeoJSON point."""
+    if not gps:
+        return None
+    lat = gps.get("lat", gps.get("latitude"))
+    lng = gps.get("lng", gps.get("longitude"))
+    try:
+        lat, lng = float(lat), float(lng)
+    except (TypeError, ValueError):
+        return None
+    if not -90 <= lat <= 90 or not -180 <= lng <= 180:
+        return None
+    return {"type": "Point", "coordinates": [lng, lat]}
 
 
 def create_store() -> MemoryStore:

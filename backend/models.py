@@ -126,6 +126,28 @@ class DiagnosisOut(BaseModel):
     created_at: datetime
 
 
+class RepairMaterial(BaseModel):
+    name: str = Field(min_length=1)
+    quantity: float
+    unit: str = Field(min_length=1)
+
+
+class RepairUpdate(BaseModel):
+    """Maintenance data shared by the map and the frame-detail screen."""
+
+    # This is a PATCH payload: a client may update notes, costs, or materials
+    # without also changing the repair workflow state.
+    repair_status: Literal["unrepaired", "in_progress", "repaired"] | None = None
+    repaired_at: datetime | None = None
+    duration_hours: float | None = Field(default=None, ge=0)
+    materials: list[RepairMaterial] | None = None
+    equipment: list[str] | None = None
+    labor_hours: float | None = Field(default=None, ge=0)
+    estimated_cost: float | None = Field(default=None, ge=0)
+    actual_cost: float | None = Field(default=None, ge=0)
+    notes: str | None = None
+
+
 class ErrorOut(BaseModel):
     detail: Any
 
