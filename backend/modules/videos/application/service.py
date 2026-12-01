@@ -135,7 +135,12 @@ class VideoApplicationService:
                     "frame_number": frame_idx,
                     "image_path": str(image_path),
                     "gps": gps.model_dump(),
+                    "gps_location": {
+                        "type": "Point",
+                        "coordinates": [gps.lng, gps.lat],
+                    },
                     "detections": [item.model_dump() for item in valid_detections],
+                    "repair_status": "unrepaired",
                     "created_at": datetime.now(timezone.utc),
                     "session_id": None,
                     **owner_fields(AuthenticatedUser(

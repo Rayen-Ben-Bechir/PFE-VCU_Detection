@@ -46,7 +46,7 @@ class CameraService:
         if not result["saved"]:
             return {"type": "update", "session_id": state.session_id, "frame_number": state.frame_count, "detections": [item.model_dump(mode="json") for item in result["detections"]], "valid_detections": result["valid_detections"], "saved": False, "reason": "does not meet filter criteria"}
         gps = self._client_gps(client_gps) if client_gps else await self.location.get_location()
-        self.sessions.create_frame({"session_id": state.session_id, "frame_number": state.frame_count, "image_path": result["path"], "gps": gps.model_dump(), "detections": [item.model_dump() for item in result["detections"]], "created_at": datetime.now(timezone.utc), **self._owner_fields(state.user)})
+        self.sessions.create_frame({"session_id": state.session_id, "frame_number": state.frame_count, "image_path": result["path"], "gps": gps.model_dump(), "gps_location": {"type": "Point", "coordinates": [gps.lng, gps.lat]}, "detections": [item.model_dump() for item in result["detections"]], "repair_status": "unrepaired", "created_at": datetime.now(timezone.utc), **self._owner_fields(state.user)})
         frame_number = state.frame_count
         state.frame_count += 1; state.detection_count += len(result["detections"])
         if gps.lat != 0.0 or gps.lng != 0.0: state.gps_track.append(gps)

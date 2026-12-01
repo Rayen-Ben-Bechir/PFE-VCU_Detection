@@ -10,7 +10,7 @@ from backend.config import CORS_ORIGINS, HOST, PORT
 from backend.shared.infrastructure.database import close_connection, ensure_indexes, get_client
 from backend.services.predictor import get_model
 
-from backend.api.routers import analytics, camera, diagnoses, frames, predict, videos
+from backend.api.routers import analytics, camera, detections, diagnoses, frames, predict, videos
 
 
 @asynccontextmanager
@@ -44,6 +44,7 @@ app.add_middleware(
 app.include_router(videos.router)
 app.include_router(predict.router)
 app.include_router(frames.router)
+app.include_router(detections.router)
 app.include_router(diagnoses.router)
 app.include_router(analytics.router)
 app.include_router(camera.router)

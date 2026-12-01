@@ -38,6 +38,10 @@ def frames_collection() -> Collection:
     col.create_index([("user_id", ASCENDING), ("created_at", DESCENDING)])
     col.create_index([("detections.class_id", ASCENDING)])
     col.create_index([("session_id", ASCENDING), ("frame_number", ASCENDING)])
+    # GeoJSON Point data uses [longitude, latitude].  `sparse` preserves
+    # compatibility with older frames that have no GPS data.
+    col.create_index([("gps_location", "2dsphere")], sparse=True)
+    col.create_index([("repair_status", ASCENDING), ("created_at", DESCENDING)])
     return col
 
 
