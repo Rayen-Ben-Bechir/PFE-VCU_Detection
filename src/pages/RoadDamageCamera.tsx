@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { getAuthSession } from "../lib/auth";
-import { formatFrameName, formatLiveSessionName, getCameraWsUrl } from "../lib/roadDamageApi";
+import { formatFrameName, formatLiveSessionName, openRoadDamageCameraSocket } from "../lib/roadDamageApi";
 import { roadDamageClasses } from "../data/classes";
 
 type Detection = {
@@ -237,13 +237,12 @@ export default function RoadDamageCamera() {
       }
 
       const token = getAuthSession()?.accessToken;
-      const wsUrl = getCameraWsUrl(token);
       if (!token) {
         addDebug("No JWT token was found for the WebSocket connection.");
       }
-      addDebug(`WebSocket URL: ${wsUrl}`);
+      addDebug("Opening the authenticated WebSocket connection.");
 
-      const ws = new WebSocket(wsUrl);
+      const ws = openRoadDamageCameraSocket(token);
       wsRef.current = ws;
 
       ws.onopen = () => {
@@ -338,8 +337,8 @@ export default function RoadDamageCamera() {
       <section className="panel" style={{ marginTop: 28 }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 14, flexWrap: "wrap" }}>
           <div>
-            <h2 className="h1" style={{ fontSize: 28 }}>Live Camera</h2>
-            <p className="p">Capture live frames and send them to the backend over JWT-authenticated WebSocket.</p>
+            <h2 className="h1" style={{ fontSize: 28 }}>الكاميرا المباشرة</h2>
+            <p className="p">التقط إطارات مباشرة وأرسلها إلى الخادم عبر اتصال WebSocket موثّق.</p>
           </div>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignSelf: "flex-start" }}>
             <Link to="/road-damage/dashboard" className="pill">Dashboard</Link>

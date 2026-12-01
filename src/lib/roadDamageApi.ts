@@ -99,29 +99,21 @@ export function getRoadDamageToken(): string | undefined {
   return getStoredToken();
 }
 
-function appendTokenQuery(url: string, token?: string): string {
-  const effectiveToken = getStoredToken(token);
-  if (!effectiveToken) {
-    return url;
-  }
-
-  const parsed = new URL(url);
-  parsed.searchParams.set("token", effectiveToken);
-  return parsed.toString();
-}
-
-export function getCameraWsUrl(token?: string): string {
+export function getCameraWsUrl(): string {
   const base = new URL(API_BASE);
   const protocol = base.protocol === "https:" ? "wss:" : "ws:";
   const wsUrl = new URL(`${protocol}//${base.host}`);
   wsUrl.pathname = "/api/camera/ws";
 
-  const effectiveToken = getStoredToken(token);
-  if (effectiveToken) {
-    wsUrl.searchParams.set("token", effectiveToken);
-  }
-
   return wsUrl.toString();
+}
+
+/** Browser WebSockets authenticate through Sec-WebSocket-Protocol, never a URL query string. */
+export function openRoadDamageCameraSocket(token?: string): WebSocket {
+  const effectiveToken = getStoredToken(token);
+  return effectiveToken
+    ? new WebSocket(getCameraWsUrl(), ["jwt", effectiveToken])
+    : new WebSocket(getCameraWsUrl());
 }
 
 export type VideoItem = {
@@ -297,8 +289,17 @@ export async function getFrame(frameId: string) {
   return requestRoadDamageJson<FrameItem>(`/api/frames/${frameId}`);
 }
 
-export function getFrameImageUrl(frameId: string) {
-  return appendTokenQuery(`${API_BASE}/api/frames/${frameId}/image`);
+export async function getRoadDamageFrameImage(frameId: string, signal?: AbortSignal): Promise<string> {
+  const token = getStoredToken();
+  const response = await fetch(`${API_BASE}/api/frames/${frameId}/image`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    signal,
+  });
+  if (!response.ok) {
+    if (response.status === 401) clearAuthSession();
+    throw new ApiError("Unable to load the authenticated frame image.", response.status);
+  }
+  return URL.createObjectURL(await response.blob());
 }
 
 // Predict / summary

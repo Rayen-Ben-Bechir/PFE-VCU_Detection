@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { roadDamageClasses, streetSignClasses } from "../data/classes";
-import { getFrame, getFrameConfidence, getFrameImageUrl, listFrames } from "../lib/roadDamageApi";
+import { getFrame, getFrameConfidence, getRoadDamageFrameImage, listFrames } from "../lib/roadDamageApi";
+import RoadDamageFrameImage from "../features/road-damage/frames/ui/RoadDamageFrameImage";
 import FrameDiagnosisDialog, { type FrameDiagnosisDialogFrame } from "../components/FrameDiagnosisDialog";
 import { getStreetSignFrameImage, listStreetSignFrames, type StreetSignFrame } from "../lib/streetSignApi";
 
@@ -211,6 +212,15 @@ export default function Detections({ domain }: { domain: "street-signs" | "road-
     setActiveFrame(item);
   }
 
+  async function openRoadDamageFrameDialog(item: Omit<FrameDiagnosisDialogFrame, "imageUrl">) {
+    try {
+      const imageUrl = await getRoadDamageFrameImage(item.id);
+      openFrameDialog({ ...item, imageUrl });
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to load the authenticated frame image.");
+    }
+  }
+
   return (
     <div className="center">
       <section className="panel">
@@ -272,9 +282,6 @@ export default function Detections({ domain }: { domain: "street-signs" | "road-
           <div className="detGrid">
             {items.map((item) => {
               const roadFrame = item as FrameItem;
-              const imageUrl = isRoadDamage
-                ? getFrameImageUrl(roadFrame?.id ?? item.id)
-                : "";
               const imageName = isRoadDamage
                 ? `frame_${String(roadFrame?.frame_number ?? 0).padStart(6, "0")}.jpg`
                 : "";
@@ -291,15 +298,13 @@ export default function Detections({ domain }: { domain: "street-signs" | "road-
 
               return (
                 <article key={item.id} className="detCard">
-                  <img
-                    src={imageUrl}
-                    alt={imageName}
-                    style={{
-                      display: "block",
-                      width: "100%",
-                      height: "auto",
-                    }}
-                  />
+                  {isRoadDamage ? (
+                    <RoadDamageFrameImage
+                      frameId={roadFrame?.id ?? item.id}
+                      alt={imageName}
+                      style={{ display: "block", width: "100%", height: "auto" }}
+                    />
+                  ) : null}
                   <div className="detBody">
                     <div className="itemTop">
                       <div>
@@ -321,9 +326,8 @@ export default function Detections({ domain }: { domain: "street-signs" | "road-
                         type="button"
                         className="btn"
                         onClick={() =>
-                          openFrameDialog({
+                          void openRoadDamageFrameDialog({
                             id: item.id,
-                            imageUrl,
                             imageName,
                             className,
                             date,

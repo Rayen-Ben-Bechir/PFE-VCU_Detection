@@ -1,25 +1,16 @@
-import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { formatFrameName, getFrameConfidence, getPredictionSummary, getVideo, listFrames, type FrameItem, type VideoSummary } from "../lib/roadDamageApi";
+import { formatFrameName, getFrameConfidence } from "../lib/roadDamageApi";
 import { roadDamageClasses } from "../data/classes";
+import { useVideoDetail } from "../features/road-damage/videos/model/useVideoDetail";
 
 function classAr(name: string) {
   const found = roadDamageClasses.find((c) => c.name === name);
   return found?.ar ?? name;
 }
 
-function unwrapList<T>(data: T[] | { items?: T[]; frames?: T[]; videos?: T[] } | null | undefined): T[] {
-  if (Array.isArray(data)) return data;
-  if (data && typeof data === "object") {
-    const typed = data as { items?: T[]; frames?: T[]; videos?: T[] };
-    return typed.items ?? typed.frames ?? typed.videos ?? [];
-  }
-  return [];
-}
-
 function fmtDate(iso?: string) {
   if (!iso) return "—";
-  return new Date(iso).toLocaleString("en-US", {
+  return new Date(iso).toLocaleString("ar-TN", {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -30,58 +21,14 @@ function fmtDate(iso?: string) {
 
 export default function RoadDamageVideoDetail() {
   const { videoId = "" } = useParams();
-  const [video, setVideo] = useState<Record<string, unknown> | null>(null);
-  const [summary, setSummary] = useState<VideoSummary | null>(null);
-  const [frames, setFrames] = useState<FrameItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function load() {
-      try {
-        setLoading(true);
-        setError(null);
-        const [videoData, summaryData, framesData] = await Promise.all([
-          getVideo(videoId),
-          getPredictionSummary(videoId).catch(() => null),
-          listFrames({ video_id: videoId }),
-        ]);
-        if (cancelled) return;
-        setVideo(videoData);
-        setSummary(summaryData);
-        const normalized = unwrapList(framesData).map((frame: any) => ({
-            ...frame,
-            id: frame.id ?? frame._id ?? frame.frame_id ?? frame.frameId ?? "",
-            source_name: String((videoData as any)?.filename ?? (videoData as any)?.name ?? frame.video_id ?? "UnknownSource"),
-          }));
-        if (cancelled) return;
-        setFrames(normalized);
-      } catch (err) {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Failed to load video details");
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-
-    if (videoId) {
-      load();
-    }
-
-    return () => {
-      cancelled = true;
-    };
-  }, [videoId]);
+  const { video, summary, frames, loading, error } = useVideoDetail(videoId);
 
   if (loading) {
     return (
       <div className="center">
         <section className="panel">
           <div className="item" style={{ padding: 18 }}>
-            <div className="itemName">Loading video details…</div>
+            <div className="itemName">جارٍ تحميل تفاصيل الفيديو…</div>
           </div>
         </section>
       </div>
@@ -93,7 +40,7 @@ export default function RoadDamageVideoDetail() {
       <div className="center">
         <section className="panel">
           <div className="item" style={{ padding: 18, border: "1px solid #e74c3c" }}>
-            <div className="itemName" style={{ color: "#e74c3c" }}>Error</div>
+            <div className="itemName" style={{ color: "#e74c3c" }}>خطأ</div>
             <div className="itemMeta">{error}</div>
           </div>
         </section>
@@ -106,8 +53,8 @@ export default function RoadDamageVideoDetail() {
       <section className="panel" style={{ marginTop: 28 }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 14, flexWrap: "wrap" }}>
           <div>
-            <h2 className="h1" style={{ fontSize: 28 }}>Video detail</h2>
-            <p className="p">Metadata, prediction summary, and saved frames for this upload.</p>
+            <h2 className="h1" style={{ fontSize: 28 }}>تفاصيل الفيديو</h2>
+            <p className="p">بيانات الفيديو وملخص التنبؤ والإطارات المحفوظة لهذا الرفع.</p>
           </div>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignSelf: "flex-start" }}>
             <Link to="/road-damage/videos" className="pill">العودة إلى الفيديوهات</Link>
@@ -130,12 +77,12 @@ export default function RoadDamageVideoDetail() {
           </div>
 
           <div className="item">
-            <div className="itemName">Processing summary</div>
+            <div className="itemName">ملخص المعالجة</div>
             {summary ? (
               <div className="kv" style={{ marginTop: 10 }}>
-                <div className="k">Video frames</div>
+                <div className="k">إطارات الفيديو</div>
                 <div className="v">{summary.total_video_frames}</div>
-                <div className="k">Saved frames</div>
+                <div className="k">الإطارات المحفوظة</div>
                 <div className="v">{summary.frames_saved}</div>
                 <div className="k">Detections</div>
                 <div className="v">{summary.total_detections}</div>
@@ -147,7 +94,7 @@ export default function RoadDamageVideoDetail() {
         </div>
 
         <div style={{ marginTop: 24 }}>
-          <h3 style={{ fontSize: 18, fontWeight: 700, margin: "0 0 12px" }}>Saved frames</h3>
+          <h3 style={{ fontSize: 18, fontWeight: 700, margin: "0 0 12px" }}>الإطارات المحفوظة</h3>
           {frames.length === 0 ? (
             <div className="item" style={{ padding: 18, textAlign: "center" }}>
               <div className="itemMeta">No frames were saved for this video.</div>

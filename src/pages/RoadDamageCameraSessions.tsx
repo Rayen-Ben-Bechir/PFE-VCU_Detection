@@ -11,7 +11,7 @@ function classAr(name: string) {
 function fmtDate(iso?: string) {
   if (!iso) return "—";
   const d = new Date(iso);
-  return d.toLocaleString("en-US", {
+  return d.toLocaleString("ar-TN", {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -124,12 +124,12 @@ export default function RoadDamageCameraSessions() {
       <section className="panel" style={{ marginTop: 28 }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 14, flexWrap: "wrap" }}>
           <div>
-            <h2 className="h1" style={{ fontSize: 28 }}>Camera Sessions</h2>
-            <p className="p">Browse historical live sessions and the saved frames for each session.</p>
+            <h2 className="h1" style={{ fontSize: 28 }}>جلسات الكاميرا</h2>
+            <p className="p">استعرض الجلسات المباشرة السابقة والإطارات المحفوظة لكل جلسة.</p>
           </div>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignSelf: "flex-start" }}>
-            <Link to="/road-damage/camera" className="pill">Camera</Link>
-            <Link to="/road-damage/dashboard" className="pill">Dashboard</Link>
+            <Link to="/road-damage/camera" className="pill">الكاميرا</Link>
+            <Link to="/road-damage/dashboard" className="pill">لوحة البيانات</Link>
           </div>
         </div>
 

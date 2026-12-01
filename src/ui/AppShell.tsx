@@ -82,11 +82,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                   <img
                     className="userAvatar"
                     src={avatarUrl}
-                    alt={identity.name ? `${identity.name} avatar` : "User avatar"}
+                    alt={identity.name ? `صورة ${identity.name}` : "صورة المستخدم"}
                   />
                 ) : (
                   <span className="userAvatarFallback">
-                    {identity.name?.slice(0, 1)?.toUpperCase() ?? "U"}
+                    {identity.name?.slice(0, 1)?.toUpperCase() ?? "م"}
                   </span>
                 )}
               </button>
@@ -94,7 +94,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               {menuOpen ? (
                 <div className="userMenuPanel" role="menu">
                   <div className="userMenuItem" style={{ cursor: "default", opacity: 0.8 }}>
-                    {identity.name ?? session?.email ?? "User"}
+                    {identity.name ?? session?.email ?? "مستخدم"}
                     {identity.role ? ` · ${identity.role}` : ""}
                   </div>
                   <Link className="userMenuItem" to="/profile" onClick={() => setMenuOpen(false)}>

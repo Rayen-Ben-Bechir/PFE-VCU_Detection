@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { createFrameDiagnosis, getFrameDiagnosis } from "../lib/frameDiagnosisApi";
-import { getFrame, getFrameConfidence, getFrameImageUrl, type FrameItem } from "../lib/roadDamageApi";
+import { getFrame, getFrameConfidence, type FrameItem } from "../lib/roadDamageApi";
+import RoadDamageFrameImage from "../features/road-damage/frames/ui/RoadDamageFrameImage";
 
 type DiagnosisDocument = {
   damage_type?: string;
@@ -23,7 +24,7 @@ type DiagnosisDocument = {
 
 function fmtDate(iso?: string) {
   if (!iso) return "—";
-  return new Date(iso).toLocaleString("en-US", {
+  return new Date(iso).toLocaleString("ar-TN", {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -127,8 +128,8 @@ export default function RoadDamageFrameDetail() {
       <section className="panel" style={{ marginTop: 28 }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 14, flexWrap: "wrap" }}>
           <div>
-            <h2 className="h1" style={{ fontSize: 28 }}>Frame record</h2>
-            <p className="p">This shows the raw saved frame, its metadata, and the diagnosis panel for that single frame.</p>
+            <h2 className="h1" style={{ fontSize: 28 }}>تفاصيل الإطار</h2>
+            <p className="p">تعرض هذه الصفحة الإطار الخام المحفوظ وبياناته الوصفية ولوحة التشخيص الخاصة به.</p>
           </div>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignSelf: "flex-start" }}>
             <Link to="/road-damage/frames" className="pill">العودة إلى الإطارات</Link>
@@ -138,15 +139,15 @@ export default function RoadDamageFrameDetail() {
 
         <div className="grid2" style={{ marginTop: 18 }}>
           <div className="item">
-            <img
-              src={frame?.image_path?.startsWith("http") ? frame.image_path : getFrameImageUrl(frame?.id ?? frameId)}
+            <RoadDamageFrameImage
+              frameId={frame?.id ?? frameId}
               alt={`Frame ${frame?.frame_number ?? frameId}`}
               style={{ width: "100%", borderRadius: 12, border: "1px solid var(--border)", objectFit: "cover" }}
             />
           </div>
 
           <div className="item">
-            <div className="itemName">Metadata</div>
+            <div className="itemName">البيانات الوصفية</div>
             <div className="kv" style={{ marginTop: 10 }}>
               <div className="k">Frame</div>
               <div className="v">{frame?.frame_number ?? "—"}</div>
@@ -167,7 +168,7 @@ export default function RoadDamageFrameDetail() {
         </div>
 
         <div style={{ marginTop: 24 }}>
-          <h3 style={{ fontSize: 18, fontWeight: 700, margin: "0 0 12px" }}>Diagnosis</h3>
+          <h3 style={{ fontSize: 18, fontWeight: 700, margin: "0 0 12px" }}>التشخيص</h3>
           {diagnosisError ? (
             <div style={{ marginBottom: 12, color: "#991b1b" }}>{diagnosisError}</div>
           ) : null}

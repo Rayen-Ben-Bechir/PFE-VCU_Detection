@@ -19,6 +19,7 @@ export type StreetSignFrame = {
   detection_count?: number; classes_found?: string[]; gps?: Gps;
   detections?: Array<{ class_name?: string; confidence?: number; [key: string]: unknown }>;
   created_at?: string;
+  id?: string; _id?: string;
 };
 export type StreetSignVideo = { video_id: string; filename?: string; status: "uploaded" | "processing" | "done" | "error" | string; created_at?: string; fps?: number; frame_count?: number };
 export type Diagnosis = { frame_id: string; status: string; sign_type?: string; condition?: "good" | "damaged" | string; condition_percentages?: Record<string, number>; needs_human_repair?: boolean; confidence?: number; disclaimer?: string; model_name?: string; cached?: boolean; created_at?: string; signs?: Array<{ sign_type: string; condition: string; confidence: number; condition_percentages?: Record<string, number> }> };
@@ -95,7 +96,11 @@ export async function uploadStreetSignVideo(file: File) { const form = new FormD
 export async function uploadStreetSignGpx(videoId: string, file: File) { const form = new FormData(); form.append("file", file); return streetSignRequest(`/api/videos/${videoId}/gpx`, { method: "POST", formData: form }); }
 export const processStreetSignVideo = (id: string) => streetSignRequest(`/api/videos/${id}/process`, { method: "POST" });
 export const getStreetSignStatus = (id: string) => streetSignRequest<{ status: string }>(`/api/predict/status/${id}`);
-export function listStreetSignFrames(params: { video_id?: string; session_id?: string; limit?: number } = {}) { const q = new URLSearchParams(); Object.entries(params).forEach(([k, v]) => { if (v !== undefined) q.set(k, String(v)); }); return streetSignRequest<StreetSignFrame[] | { items?: StreetSignFrame[]; frames?: StreetSignFrame[] }>(`/api/frames${q.size ? `?${q}` : ""}`); }
+export function listStreetSignFrames(params: { video_id?: string; session_id?: string; limit?: number } = {}) {
+  const q = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => { if (value !== undefined) q.set(key, String(value)); });
+  return streetSignRequest<StreetSignFrame[] | { items?: StreetSignFrame[]; frames?: StreetSignFrame[]; data?: unknown; results?: unknown }>(`/api/frames${q.size ? `?${q}` : ""}`);
+}
 export const getStreetSignFrame = (id: string) => streetSignRequest<StreetSignFrame>(`/api/frames/${id}`);
 export const diagnoseStreetSignFrame = (id: string) => streetSignRequest<Diagnosis>(`/api/frames/${id}/diagnosis`, { method: "POST" });
 export const getStreetSignDashboard = () => streetSignRequest<{ videos: number; frames: number; detections: number; classes: Record<string, number> }>("/api/stats/dashboard");
@@ -106,5 +111,6 @@ export const listStreetSignUsers = () => streetSignRequest<Array<Record<string, 
 export const listStreetSignSessions = () => streetSignRequest<Array<Record<string, unknown>> | { sessions?: Array<Record<string, unknown>> }>("/api/camera/sessions");
 export const getStreetSignSessionFrames = (id: string) => streetSignRequest<StreetSignFrame[] | { frames?: StreetSignFrame[] }>(`/api/camera/sessions/${id}/frames`);
 export const stopStreetSignSession = (id: string) => streetSignRequest(`/api/camera/sessions/${id}/stop`, { method: "POST" });
-export function getStreetSignWsUrl() { const base = new URL(API_BASE); const token = getAuthSession()?.accessToken; return `${base.protocol === "https:" ? "wss" : "ws"}://${base.host}/api/camera/ws${token ? `?token=${encodeURIComponent(token)}` : ""}`; }
+export function getStreetSignWsUrl() { const base = new URL(API_BASE); return `${base.protocol === "https:" ? "wss" : "ws"}://${base.host}/api/camera/ws`; }
+export function openStreetSignCameraSocket(): WebSocket { const token = getAuthSession()?.accessToken; return token ? new WebSocket(getStreetSignWsUrl(), ["jwt", token]) : new WebSocket(getStreetSignWsUrl()); }
 export async function getStreetSignFrameImage(id: string): Promise<string> { const token = getAuthSession()?.accessToken; const response = await fetch(`${API_BASE}/api/frames/${id}/image`, { headers: token ? { Authorization: `Bearer ${token}` } : {} }); if (!response.ok) throw new StreetSignApiError("Unable to load the annotated frame.", response.status); return URL.createObjectURL(await response.blob()); }

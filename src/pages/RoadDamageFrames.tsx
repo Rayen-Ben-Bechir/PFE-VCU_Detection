@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { formatFrameName, formatLiveSessionName, getCameraSessionFrames, getFrameConfidence, getFrameImageUrl, listCameraSessions, listFrames, listVideos, type FrameItem } from "../lib/roadDamageApi";
+import { formatFrameName, formatLiveSessionName, getCameraSessionFrames, getFrameConfidence, listCameraSessions, listFrames, listVideos, type FrameItem } from "../lib/roadDamageApi";
 import { roadDamageClasses } from "../data/classes";
+import RoadDamageFrameImage from "../features/road-damage/frames/ui/RoadDamageFrameImage";
 
 function classAr(name: string) {
   const found = roadDamageClasses.find((c) => c.name === name);
@@ -97,8 +98,8 @@ export default function RoadDamageFrames() {
       <section className="panel" style={{ marginTop: 28 }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 14, flexWrap: "wrap" }}>
           <div>
-            <h2 className="h1" style={{ fontSize: 28 }}>Saved Frames</h2>
-            <p className="p">This is the raw frame library from uploaded videos and live sessions. It is not grouped by class.</p>
+            <h2 className="h1" style={{ fontSize: 28 }}>الإطارات المحفوظة</h2>
+            <p className="p">هذه مكتبة الإطارات الخام من الفيديوهات المرفوعة والجلسات المباشرة، وليست مجمعة حسب الصنف.</p>
           </div>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignSelf: "flex-start" }}>
             <Link to="/road-damage/videos" className="pill">الفيديوهات</Link>
@@ -132,9 +133,9 @@ export default function RoadDamageFrames() {
                   {frame.class_name ? <span className="badge">{classAr(frame.class_name)}</span> : null}
                 </div>
                 <div style={{ marginTop: 12 }}>
-                  {frame.image_path ? (
-                    <img
-                      src={frame.image_path.startsWith("http") ? frame.image_path : getFrameImageUrl(frame.id)}
+                  {frame.id ? (
+                    <RoadDamageFrameImage
+                      frameId={frame.id}
                       alt={`Frame ${frame.frame_number ?? frame.id}`}
                       style={{ width: "100%", borderRadius: 12, objectFit: "cover", aspectRatio: "16 / 9", border: "1px solid var(--border)" }}
                     />
