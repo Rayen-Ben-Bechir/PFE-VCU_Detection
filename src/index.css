@@ -429,6 +429,28 @@ a { color: inherit; text-decoration: none; }
     linear-gradient(180deg, #f8fbff 0%, #f4f7fb 100%);
 }
 
+/* Maintenance map preview */
+.maintenance-demo { max-width: 1240px; margin: 18px auto 0; }
+.maintenance-head, .maintenance-controls, .maintenance-layout { display: flex; gap: 16px; }
+.maintenance-head { align-items: flex-start; justify-content: space-between; margin-bottom: 16px; }
+.maintenance-eyebrow { color: var(--primary-600); font-size: 12px; font-weight: 800; }
+.maintenance-count { background: rgba(8,127,140,.1); color: var(--primary-600); border-radius: 999px; padding: 8px 12px; white-space: nowrap; font-size: 13px; }
+.maintenance-controls { align-items: end; flex-wrap: wrap; background: rgba(255,255,255,.86); border: 1px solid var(--border); padding: 14px; border-radius: 18px; margin-bottom: 16px; }
+.maintenance-controls label, .maintenance-detail label { display: grid; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.maintenance-controls select, .maintenance-detail input, .maintenance-detail textarea { border: 1px solid var(--border); border-radius: 10px; background: white; padding: 9px 10px; font: inherit; color: var(--text); }
+.maintenance-legend { display: flex; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: 12px; padding-bottom: 9px; }
+.maintenance-legend span { display: inline-flex; align-items: center; gap: 5px; }.maintenance-legend i { width: 9px; height: 9px; border-radius: 50%; }.maintenance-legend .red { background:#dc2626; }.maintenance-legend .green { background:#16a34a; }.maintenance-legend .orange { background:#f59e0b; }
+.maintenance-layout { align-items: stretch; min-height: 580px; }.maintenance-map { overflow: hidden; border-radius: 22px; border: 1px solid var(--border); flex: 1; min-width: 0; }.maintenance-detail { width: 310px; box-sizing: border-box; padding: 18px; border-radius: 22px; border: 1px solid var(--border); background: rgba(255,255,255,.9); box-shadow: var(--shadow); }.maintenance-detail h2 { font-size: 19px; margin: 14px 0 8px; }.maintenance-detail h3 { font-size: 15px; margin: 12px 0; }.maintenance-detail form { display:grid; gap: 11px; }.maintenance-detail textarea { min-height: 50px; resize: vertical; }.maintenance-detail-top { display:flex; justify-content:space-between; align-items:center; }.maintenance-close { border:0; background:none; color:var(--muted); font-size:24px; cursor:pointer; }.maintenance-photo { margin-top: 14px; height: 125px; display:grid; place-items:center; overflow:hidden; border-radius:14px; color:#e0f2f1; font-weight:700; background: linear-gradient(135deg,#0f766e,#164e63); }.maintenance-photo img { width:100%; height:100%; object-fit:cover; }.maintenance-data { display:grid; gap:8px; font-size:12px; color:var(--muted); }.maintenance-data span { display:flex; justify-content:space-between; gap:8px; }.maintenance-data b { color:var(--text); direction:ltr; }.maintenance-empty { color:var(--muted); text-align:center; padding-top:180px; line-height:1.8; }.maintenance-success { color:#166534; background:#dcfce7; padding:12px; border-radius:12px; font-size:13px; }.maintenance-pin-wrap { background: transparent; border: none; }.maintenance-pin { display:block; width:16px; height:16px; border-radius:50% 50% 50% 0; background:var(--pin); border:3px solid white; box-shadow:0 3px 9px rgba(15,23,42,.32); transform:rotate(-45deg); }.leaflet-popup-content-wrapper { font-family:"Cairo",sans-serif; }
+@media (max-width: 850px) { .maintenance-layout { flex-direction:column; min-height:0; }.maintenance-map { min-height:440px; }.maintenance-detail { width:100%; }.maintenance-empty { padding-top:30px; }.maintenance-head { flex-direction:column; }.maintenance-count { align-self:flex-start; } }
+
+/* Keep the operational map wide and in view while its repair form scrolls. */
+.container:has(.maintenance-demo) { max-width: 1440px; }
+.maintenance-demo { max-width: 1400px; }
+.maintenance-layout { align-items: start; }
+.maintenance-map { position: sticky; top: 86px; height: min(680px, calc(100vh - 108px)); }
+.maintenance-detail { width: 300px; }
+@media (max-width: 850px) { .maintenance-map { position: static; height: 440px; } }
+
 /* Direction-safe polish for Arabic interfaces */
 button, input, select, textarea { font-family: inherit; }
 input[type="email"], input[type="password"], input[type="tel"], input[readonly] { direction: ltr; text-align: right; }

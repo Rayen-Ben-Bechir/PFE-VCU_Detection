@@ -101,6 +101,10 @@ export function listStreetSignFrames(params: { video_id?: string; session_id?: s
   Object.entries(params).forEach(([key, value]) => { if (value !== undefined) q.set(key, String(value)); });
   return streetSignRequest<StreetSignFrame[] | { items?: StreetSignFrame[]; frames?: StreetSignFrame[]; data?: unknown; results?: unknown }>(`/api/frames${q.size ? `?${q}` : ""}`);
 }
+export type StreetSignMapDetection = { id: string; module?: string; class_name?: string; sign_type?: string; condition?: string; confidence?: number; gps?: { lat?: number; lng?: number }; created_at?: string; needs_review?: boolean; needs_human_repair?: boolean; repair_status?: string; [key: string]: unknown };
+export function getStreetSignMapDetections(params: { min_lng: number; min_lat: number; max_lng: number; max_lat: number; class_name?: string; condition?: string; repair_status?: string }, signal?: AbortSignal) { const query = new URLSearchParams(); Object.entries(params).forEach(([key, value]) => { if (value) query.set(key, String(value)); }); return streetSignRequest<StreetSignMapDetection[] | { items?: StreetSignMapDetection[] }>(`/api/detections/map?${query}`, { signal }); }
+export const getStreetSignDetection = (id: string) => streetSignRequest<Record<string, unknown>>(`/api/detections/${id}`);
+export const repairStreetSignDetection = (id: string, body: Record<string, unknown>) => streetSignRequest(`/api/detections/${id}/repair`, { method: "PATCH", body });
 export const getStreetSignFrame = (id: string) => streetSignRequest<StreetSignFrame>(`/api/frames/${id}`);
 export const diagnoseStreetSignFrame = (id: string) => streetSignRequest<Diagnosis>(`/api/frames/${id}/diagnosis`, { method: "POST" });
 export const getStreetSignDashboard = () => streetSignRequest<{ videos: number; frames: number; detections: number; classes: Record<string, number> }>("/api/stats/dashboard");

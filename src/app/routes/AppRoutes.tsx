@@ -14,6 +14,7 @@ import RoadDamageVideoDetail from "../../pages/RoadDamageVideoDetail";
 import RoadDamageFrames from "../../pages/RoadDamageFrames";
 import RoadDamageFrameDetail from "../../pages/RoadDamageFrameDetail";
 import RoadDamageAdminUsers from "../../pages/RoadDamageAdminUsers";
+import MaintenanceMap from "../../pages/MaintenanceMap";
 import { StreetSignsAdmin, StreetSignsCamera, StreetSignsDashboard, StreetSignsFrameDetail, StreetSignsFrames, StreetSignsSessions, StreetSignsVideoDetail, StreetSignsVideos } from "../../pages/StreetSigns";
 import { StreetSignClassDetections, StreetSignClasses } from "../../pages/StreetSignClasses";
 
@@ -43,6 +44,7 @@ export default function AppRoutes({ WelcomeScreen, LoginScreen, SignupScreen, Fo
     <Route path="/change-password" element={protectedPage(<ChangePassword />)} />
     <Route path="/app" element={protectedPage(<Home />)} />
     <Route path="/detect" element={protectedPage(<UnifiedDetection />)} />
+    <Route path="/maintenance/map" element={protectedPage(<MaintenanceMap />)} />
     <Route path="/street-signs/classes" element={protectedPage(<StreetSignClasses />)} />
     <Route path="/road-damage/classes" element={protectedPage(<Classes domain="road-damage" />)} />
     <Route path="/street-signs/classes/:classId" element={protectedPage(<StreetSignClassDetections />)} />

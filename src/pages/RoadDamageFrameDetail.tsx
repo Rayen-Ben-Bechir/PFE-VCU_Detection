@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { createFrameDiagnosis, getFrameDiagnosis } from "../lib/frameDiagnosisApi";
-import { getFrame, getFrameConfidence, type FrameItem } from "../lib/roadDamageApi";
+import { getFrame, getFrameConfidence, getRoadDamageDetection, type FrameItem } from "../lib/roadDamageApi";
 import RoadDamageFrameImage from "../features/road-damage/frames/ui/RoadDamageFrameImage";
 
 type DiagnosisDocument = {
@@ -41,6 +41,7 @@ export default function RoadDamageFrameDetail() {
   const [diagnosisLoading, setDiagnosisLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [diagnosisError, setDiagnosisError] = useState<string | null>(null);
+  const [repairStatus, setRepairStatus] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -52,6 +53,10 @@ export default function RoadDamageFrameDetail() {
         const data = await getFrame(frameId);
         if (cancelled) return;
         setFrame(data);
+
+        getRoadDamageDetection(frameId).then((detection) => {
+          if (!cancelled) setRepairStatus(String(detection.repair_status ?? (detection.repair as Record<string, unknown> | undefined)?.status ?? "unrepaired"));
+        }).catch(() => undefined);
 
         try {
           const existing = await getFrameDiagnosis(frameId);
@@ -163,6 +168,8 @@ export default function RoadDamageFrameDetail() {
               </div>
               <div className="k">الثقة</div>
               <div className="v">{getFrameConfidence(frame ?? {}) !== undefined ? `${Math.round(getFrameConfidence(frame ?? {})! * 100)}%` : "—"}</div>
+              <div className="k">حالة الإصلاح</div>
+              <div className="v">{repairStatus === "repaired" ? "تم الإصلاح" : repairStatus === "in_progress" ? "قيد الإصلاح" : repairStatus === "scheduled" ? "مجدول للإصلاح" : "غير مُصلح"}</div>
             </div>
           </div>
         </div>

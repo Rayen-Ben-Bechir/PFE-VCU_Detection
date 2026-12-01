@@ -289,6 +289,15 @@ export async function getFrame(frameId: string) {
   return requestRoadDamageJson<FrameItem>(`/api/frames/${frameId}`);
 }
 
+export type MapBounds = { min_lng: number; min_lat: number; max_lng: number; max_lat: number };
+export type MapDetection = { id: string; module?: string; class_name?: string; confidence?: number; gps?: { lat?: number; lng?: number }; created_at?: string; needs_review?: boolean; repair_status?: string; [key: string]: unknown };
+export function getRoadDamageMapDetections(params: MapBounds & { class_name?: string; repair_status?: string }, signal?: AbortSignal) {
+  const query = new URLSearchParams(); Object.entries(params).forEach(([key, value]) => { if (value) query.set(key, String(value)); });
+  return requestRoadDamageJson<MapDetection[] | { items?: MapDetection[] }>(`/api/detections/map?${query}`, { signal });
+}
+export const getRoadDamageDetection = (id: string) => requestRoadDamageJson<Record<string, unknown>>(`/api/detections/${id}`);
+export const repairRoadDamageDetection = (id: string, body: Record<string, unknown>) => requestRoadDamageJson(`/api/detections/${id}/repair`, { method: "PATCH", body });
+
 export async function getRoadDamageFrameImage(frameId: string, signal?: AbortSignal): Promise<string> {
   const token = getStoredToken();
   const response = await fetch(`${API_BASE}/api/frames/${frameId}/image`, {
