@@ -199,21 +199,23 @@ export default function RoadDamageAdminUsers() {
   }
 
   const selectedDetail = unwrapDetailLists(detail);
+  const activityRows = selectedDetail.recentActivity.map((entry, index) => formatActivity(entry, index));
 
   return (
-    <div className="center" style={{ placeItems: "start" }}>
-      <section className="panel" style={{ marginTop: 28 }}>
+    <div className="center road-admin" style={{ placeItems: "start" }}>
+      <section className="panel road-admin-panel" style={{ marginTop: 28 }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 14, flexWrap: "wrap" }}>
           <div>
-            <h2 className="h1" style={{ fontSize: 28 }}>Admin users</h2>
-            <p className="p">Browse per-user totals, live activity, and the latest uploads and sessions.</p>
+            <span className="rd-kicker"><b /> إدارة النشاط</span>
+            <h2 className="h1" style={{ fontSize: 28 }}>لوحة مستخدمي أضرار الطرق</h2>
+            <p className="p">راقب نشاط المستخدمين والفيديوهات والإطارات والجلسات المباشرة من شاشة واحدة.</p>
           </div>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignSelf: "flex-start" }}>
             <button type="button" className="pill" onClick={() => void loadUsers()}>
-              Refresh
+              ↻ تحديث
             </button>
-            <Link to="/road-damage/dashboard" className="pill">Dashboard</Link>
-            <Link to="/road-damage/videos" className="pill">Videos</Link>
+            <Link to="/road-damage/dashboard" className="pill">لوحة البيانات</Link>
+            <Link to="/road-damage/videos" className="pill">الفيديوهات</Link>
           </div>
         </div>
 
@@ -241,7 +243,7 @@ export default function RoadDamageAdminUsers() {
             <div className="itemMeta">No users found.</div>
           </div>
         ) : (
-          <div className="listGrid" style={{ marginTop: 18 }}>
+          <div className="listGrid road-admin-grid" style={{ marginTop: 18 }}>
             {users.map((user) => {
               const userId = user.user_id ?? user.id ?? "";
               const active = selectedUser === userId;
@@ -309,45 +311,32 @@ export default function RoadDamageAdminUsers() {
                     </div>
                   </div>
 
-                  <div className="item">
-                    <div className="itemName">Raw stats source</div>
-                    <div className="itemMeta" style={{ marginTop: 8 }}>
-                      The backend can return nested user data and separate recent activity lists. This panel shows the parsed result.
+                  <div className="item admin-user-insight">
+                    <div className="itemName">ملخص النشاط</div>
+                    <p className="itemMeta" style={{ marginTop: 8 }}>نظرة سريعة على إنتاجية المستخدم وآخر العناصر المتاحة.</p>
+                    <div className="admin-detail-stat-grid">
+                      <div><span>الفيديوهات</span><strong>{selectedDetail.user.videos_count}</strong></div>
+                      <div><span>الإطارات</span><strong>{selectedDetail.user.frames_count}</strong></div>
+                      <div><span>التشخيصات</span><strong>{selectedDetail.user.diagnoses_count}</strong></div>
+                      <div><span>الجلسات</span><strong>{selectedDetail.user.sessions_count}</strong></div>
                     </div>
-                    <pre style={{ whiteSpace: "pre-wrap", marginTop: 12, fontFamily: "inherit", fontSize: 13 }}>
-                      {JSON.stringify(selectedDetail.user, null, 2)}
-                    </pre>
                   </div>
+                </div>
+
+                <div className="admin-activity-table" style={{ marginTop: 24 }}>
+                  <div className="rd-card-head"><div><span className="rd-overline">سجل النشاط</span><h3>أحدث عمليات المستخدم</h3></div></div>
+                  {activityRows.length ? <div className="table-responsive"><table className="table table-sm"><thead><tr><th>النشاط</th><th>التفاصيل</th><th>الوقت</th></tr></thead><tbody>{activityRows.map((activity, index) => <tr key={`${activity.title}-${index}`}><td>{activity.title}</td><td>{activity.subtitle}</td><td>{activity.meta || "—"}</td></tr>)}</tbody></table></div> : <div className="rd-empty-list">لا توجد عمليات حديثة متاحة لهذا المستخدم.</div>}
                 </div>
 
                 {selectedDetail.recentVideos.length > 0 ? (
                   <div style={{ marginTop: 24 }}>
-                    <h4 style={{ fontSize: 16, fontWeight: 700, margin: "0 0 12px" }}>Recent videos</h4>
-                    <div className="listGrid">
-                      {selectedDetail.recentVideos.map((video, index) => (
-                        <div key={`${String(video.id ?? index)}`} className="item">
-                          <div className="itemTop">
-                            <div>
-                              <div className="itemName">{String(video.filename ?? video.name ?? `Video ${index + 1}`)}</div>
-                              <div className="itemMeta">{fmtDate(String(video.created_at ?? video.createdAt ?? ""))}</div>
-                            </div>
-                            <span className="badge">{String(video.status ?? "unknown")}</span>
-                          </div>
-                          <div className="kv" style={{ marginTop: 10 }}>
-                            <div className="k">Frames</div>
-                            <div className="v">{toNumber(video.frame_count ?? video.frameCount)}</div>
-                            <div className="k">FPS</div>
-                            <div className="v">{String(video.fps ?? "—")}</div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+                    <div className="admin-activity-table"><div className="rd-card-head"><div><span className="rd-overline">الفيديوهات</span><h3>أحدث الفيديوهات المرفوعة</h3></div></div><div className="table-responsive"><table className="table table-sm"><thead><tr><th>الفيديو</th><th>الحالة</th><th>الإطارات</th><th>FPS</th><th>التاريخ</th></tr></thead><tbody>{selectedDetail.recentVideos.map((video, index) => <tr key={`${String(video.id ?? index)}`}><td>{String(video.filename ?? video.name ?? `فيديو ${index + 1}`)}</td><td><span className={`rd-status ${String(video.status ?? "").toLowerCase()}`}>{String(video.status ?? "—")}</span></td><td>{toNumber(video.frame_count ?? video.frameCount)}</td><td>{Number(video.fps ?? 0).toFixed(1)}</td><td>{fmtDate(String(video.created_at ?? video.createdAt ?? ""))}</td></tr>)}</tbody></table></div></div>
                   </div>
                 ) : null}
 
                 {selectedDetail.recentActivity.length > 0 ? (
                   <div style={{ marginTop: 24 }}>
-                    <h4 style={{ fontSize: 16, fontWeight: 700, margin: "0 0 12px" }}>Recent activity</h4>
+                    <h4 style={{ fontSize: 16, fontWeight: 700, margin: "0 0 12px" }}>النشاط الحديث</h4>
                     <div className="listGrid">
                       {selectedDetail.recentActivity.map((entry, index) => {
                         const activity = formatActivity(entry, index);
@@ -371,27 +360,7 @@ export default function RoadDamageAdminUsers() {
 
                 {selectedDetail.recentFrames.length > 0 ? (
                   <div style={{ marginTop: 24 }}>
-                    <h4 style={{ fontSize: 16, fontWeight: 700, margin: "0 0 12px" }}>Recent frames</h4>
-                    <div className="listGrid">
-                      {selectedDetail.recentFrames.map((frame, index) => (
-                        <div key={`${String(frame.id ?? index)}`} className="item">
-                          <div className="itemTop">
-                            <div>
-                              <div className="itemName">Frame #{String(frame.frame_number ?? frame.frameNumber ?? index + 1)}</div>
-                              <div className="itemMeta">{fmtDate(String(frame.created_at ?? frame.createdAt ?? ""))}</div>
-                            </div>
-                          </div>
-                          <div className="kv" style={{ marginTop: 10 }}>
-                            <div className="k">Class</div>
-                            <div className="v">{String(frame.class_name ?? frame.className ?? "—")}</div>
-                            <div className="k">Confidence</div>
-                            <div className="v">
-                              {toNumber(frame.confidence) > 0 ? `${Math.round(toNumber(frame.confidence) * 100)}%` : "—"}
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+                    <div className="admin-activity-table"><div className="rd-card-head"><div><span className="rd-overline">الإطارات</span><h3>أحدث الإطارات المكتشفة</h3></div></div><div className="table-responsive"><table className="table table-sm"><thead><tr><th>رقم الإطار</th><th>الصنف</th><th>الثقة</th><th>التاريخ</th></tr></thead><tbody>{selectedDetail.recentFrames.map((frame, index) => <tr key={`${String(frame.id ?? index)}`}><td>#{String(frame.frame_number ?? frame.frameNumber ?? index + 1)}</td><td>{String(frame.class_name ?? frame.className ?? "—")}</td><td>{toNumber(frame.confidence) > 0 ? `${Math.round(toNumber(frame.confidence) * 100)}%` : "—"}</td><td>{fmtDate(String(frame.created_at ?? frame.createdAt ?? ""))}</td></tr>)}</tbody></table></div></div>
                   </div>
                 ) : null}
               </>
