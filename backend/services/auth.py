@@ -15,6 +15,7 @@ class User:
     name: str | None = None
     email: str | None = None
     role: str = "user"
+    roles: tuple[str, ...] = ("user",)
 
 
 bearer = HTTPBearer(auto_error=False)
@@ -33,15 +34,35 @@ def current_user(credentials: HTTPAuthorizationCredentials | None = Depends(bear
 
 def user_from_token(token: str) -> User:
     payload = jwt.decode(token, settings.auth_jwt_secret, algorithms=[settings.auth_jwt_algorithm])
-    roles = payload.get("roles") or []
-    role = payload.get("role") or (roles[0] if roles else "user")
+    roles = _token_roles(payload)
     return User(
         user_id=str(payload.get("user_id") or payload.get("userId") or payload.get("sub") or payload.get("id") or payload.get("_id")),
         name=payload.get("name") or payload.get("fullName") or payload.get("username"),
         email=payload.get("email"),
-        role=role,
+        # Keep this field for callers that display a primary role.  Authorization
+        # is deliberately based on all roles below.
+        role=roles[0],
+        roles=roles,
     )
 
 
 def is_admin(user: User) -> bool:
-    return user.role in settings.auth_admin_roles
+    return bool(set(user.roles) & set(settings.auth_admin_roles))
+
+
+def _token_roles(payload: dict) -> tuple[str, ...]:
+    """Return normalized roles from JWT formats used by the related services."""
+    raw_roles: list[object] = []
+    for claim in ("role", "userRole", "roles"):
+        value = payload.get(claim)
+        if isinstance(value, (list, tuple, set)):
+            raw_roles.extend(value)
+        elif value is not None:
+            raw_roles.append(value)
+
+    roles = tuple(
+        role.strip().lower()
+        for role in raw_roles
+        if isinstance(role, str) and role.strip()
+    )
+    return roles or ("user",)

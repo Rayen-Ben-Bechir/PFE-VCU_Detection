@@ -46,7 +46,7 @@ def camera_status(user: User = Depends(current_user)) -> dict:
 @router.get("/sessions")
 def camera_sessions(user: User = Depends(current_user)) -> list[dict]:
     sessions = store.list_sessions()
-    return sessions if user.role in settings.auth_admin_roles else [session for session in sessions if session.get("user_id") == user.user_id]
+    return sessions if is_admin(user) else [session for session in sessions if session.get("user_id") == user.user_id]
 
 
 @router.get("/sessions/{session_id}")

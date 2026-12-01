@@ -30,7 +30,11 @@ class Settings:
     auth_jwt_secret: str = os.getenv("AUTH_JWT_SECRET", "dev-secret")
     auth_jwt_algorithm: str = os.getenv("AUTH_JWT_ALGORITHM", "HS256")
     auth_required: bool = os.getenv("AUTH_REQUIRED", "false").lower() == "true"
-    auth_admin_roles: tuple[str, ...] = tuple(filter(None, os.getenv("AUTH_ADMIN_ROLES", "admin,superadmin").split(",")))
+    auth_admin_roles: tuple[str, ...] = tuple(
+        role.strip().lower()
+        for role in os.getenv("AUTH_ADMIN_ROLES", "admin,administrator,superadmin,super_admin").split(",")
+        if role.strip()
+    )
     diagnosis_default_currency: str = os.getenv("DIAGNOSIS_DEFAULT_CURRENCY", "TND")
     diagnosis_default_region_hint: str = os.getenv("DIAGNOSIS_DEFAULT_REGION_HINT", "Tunisia")
     cors_origins: tuple[str, ...] = tuple(filter(None, os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")))
