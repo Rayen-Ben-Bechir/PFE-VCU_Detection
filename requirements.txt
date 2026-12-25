@@ -7,3 +7,4 @@ ultralytics
 gpxpy
 google-genai
 PyJWT
+python-multipart
