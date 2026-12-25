@@ -22,10 +22,19 @@ export class SignupDto {
 
  @IsOptional()
  @IsString()
- @IsIn(['Tunis', 'Ariana', 'Ben Arous', 'Manouba', 'Nabeul', 'Zaghouan', 'Bizerte', 'Beja', 'Jendouba',
-        'Kef', 'Siliana', 'Sousse', 'Monastir', 'Mahdia', 'Sfax', 'Kairouan', 'Kasserine', 'Sidi Bouzid',
-        'Gabes', 'Mednine', 'Tataouine', 'Gafsa', 'Tozeur', 'Kebili', 'Null'], { message: 'Region must be a valid Tunisian governorate' })
- region: string;
+ @IsIn([
+  'تونس', 'أريانة', 'بن عروس', 'منوبة', 'نابل', 'زغوان', 'بنزرت',
+  'باجة', 'جندوبة', 'الكاف', 'سليانة', 'سوسة', 'المنستير', 'المهدية',
+  'صفاقس', 'القيروان', 'القصرين', 'سيدي بوزيد', 'قابس', 'مدنين',
+  'تطاوين', 'قفصة', 'توزر', 'قبلي',
+
+  'Tunis', 'Ariana', 'Ben Arous', 'Manouba', 'Nabeul', 'Zaghouan',
+  'Bizerte', 'Beja', 'Jendouba', 'Kef', 'Siliana', 'Sousse',
+  'Monastir', 'Mahdia', 'Sfax', 'Kairouan', 'Kasserine',
+  'Sidi Bouzid', 'Gabes', 'Mednine', 'Tataouine', 'Gafsa',
+  'Tozeur', 'Kebili',
+], { message: 'المنطقة يجب أن تكون ولاية تونسية صحيحة' })
+region: string;
 
  @IsOptional()
  @IsString()
