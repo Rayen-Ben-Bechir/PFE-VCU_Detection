@@ -1,0 +1,16 @@
+.git
+.env
+.venv
+__pycache__
+*.py[cod]
+
+dataset
+images_to_test
+oldCodeFiles
+mdFiles
+uploads
+runs
+Ultralytics
+
+.pytest_cache
+*.log

@@ -151,24 +151,38 @@ class MemoryStore:
     def iter_frames_for_video(self, video_id: str) -> Iterable[FrameRecord]:
         return [frame for frame in self._frames.values() if frame.video_id == video_id]
 
-    def stats(self) -> dict:
+    def _frames_for_user(self, user_id: str | None = None) -> Iterable[FrameRecord]:
+        """Return every frame for an owner, or all frames for an admin query."""
+        if user_id is None:
+            return self._frames.values()
+        # Prefer the frame owner, but also support frames created before the
+        # user_id field was persisted by resolving their video's owner.
+        return [
+            frame for frame in self._frames.values()
+            if frame.user_id == user_id
+            or (frame.user_id is None and self._videos.get(frame.video_id, None) and self._videos[frame.video_id].user_id == user_id)
+        ]
+
+    def stats(self, user_id: str | None = None) -> dict:
         counts: dict[str, int] = {}
         detections = 0
-        for frame in self._frames.values():
+        frames = list(self._frames_for_user(user_id))
+        for frame in frames:
             for detection in frame.detections:
                 counts[detection.class_name] = counts.get(detection.class_name, 0) + 1
                 detections += 1
-        return {"videos": len(self._videos), "frames": len(self._frames), "detections": detections, "classes": counts}
+        videos = self._videos.values() if user_id is None else (video for video in self._videos.values() if video.user_id == user_id)
+        return {"videos": sum(1 for _ in videos), "frames": len(frames), "detections": detections, "classes": counts}
 
-    def detection_timeline(self) -> list[dict]:
+    def detection_timeline(self, user_id: str | None = None) -> list[dict]:
         buckets: dict[str, int] = {}
-        for frame in self._frames.values():
+        for frame in self._frames_for_user(user_id):
             key = frame.created_at.date().isoformat()
             buckets[key] = buckets.get(key, 0) + len(frame.detections)
         return [{"date": key, "detections": buckets[key]} for key in sorted(buckets)]
 
-    def daily_stats(self) -> list[dict]:
-        return self.detection_timeline()
+    def daily_stats(self, user_id: str | None = None) -> list[dict]:
+        return self.detection_timeline(user_id)
 
     def users_stats(self) -> list[dict]:
         grouped: dict[str, dict] = {}
@@ -334,8 +348,18 @@ class MongoStore(MemoryStore):
             return doc
         return super().get_summary(video_id)
 
-    def stats(self) -> dict:
-        docs = list(self.frames.find({}, {"detections": 1}))
+    def _frame_query_for_user(self, user_id: str | None) -> dict:
+        if user_id is None:
+            return {}
+        video_ids = [doc["_id"] for doc in self.videos.find({"user_id": user_id}, {"_id": 1})]
+        clauses = [{"user_id": user_id}]
+        if video_ids:
+            # This includes legacy frames which were saved without user_id.
+            clauses.append({"video_id": {"$in": video_ids}})
+        return {"$or": clauses}
+
+    def stats(self, user_id: str | None = None) -> dict:
+        docs = list(self.frames.find(self._frame_query_for_user(user_id), {"detections": 1}))
         counts: dict[str, int] = {}
         detections = 0
         for doc in docs:
@@ -343,11 +367,12 @@ class MongoStore(MemoryStore):
                 name = detection["class_name"]
                 counts[name] = counts.get(name, 0) + 1
                 detections += 1
-        return {"videos": self.videos.count_documents({}), "frames": len(docs), "detections": detections, "classes": counts}
+        video_query = {} if user_id is None else {"user_id": user_id}
+        return {"videos": self.videos.count_documents(video_query), "frames": len(docs), "detections": detections, "classes": counts}
 
-    def detection_timeline(self) -> list[dict]:
+    def detection_timeline(self, user_id: str | None = None) -> list[dict]:
         buckets: dict[str, int] = {}
-        for doc in self.frames.find({}, {"created_at": 1, "detections": 1}):
+        for doc in self.frames.find(self._frame_query_for_user(user_id), {"created_at": 1, "detections": 1}):
             created = doc.get("created_at")
             key = created.date().isoformat() if hasattr(created, "date") else str(created)[:10]
             buckets[key] = buckets.get(key, 0) + len(doc.get("detections", []))

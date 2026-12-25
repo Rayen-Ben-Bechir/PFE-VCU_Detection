@@ -10,3 +10,4 @@ PyJWT
 PyYAML
 requests
 pytest
+python-dotenv
